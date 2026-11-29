@@ -1,9 +1,11 @@
-// Game start page: profile, pre-match tank perks, public live matchmaking & leaderboard.
+// Game start page: profile, pre-match tank perks, quick search + cancel,
+// Public/Private custom rooms, and global leaderboard.
 export const HomePage = (function () {
   let socket = null;
   let currentUser = null;
-  let lobbyState = "idle";
+  let lobbyState = "idle"; // "idle" | "searching" | "hosting" | "paired" | "error"
   let leaderboard = [];
+  let lastRooms = [];
   let pairedTimer = 0;
 
   const byId = (id) => document.getElementById(id);
@@ -21,6 +23,7 @@ export const HomePage = (function () {
     currentUser = user || null;
     renderProfile();
     renderLeaderboard();
+    renderRoomsList(lastRooms);
     resetLobby();
     if (currentUser) loadLeaderboard();
   }
@@ -62,19 +65,35 @@ export const HomePage = (function () {
   }
 
   /* ------------------------------------------------------------------
-   * Matchmaking & Pre-Match Tank Color
+   * Matchmaking: Quick Search + Public/Private Custom Rooms
    * ---------------------------------------------------------------- */
 
   function bindLobby() {
     const joinBtn = byId("join-lobby-button");
     if (joinBtn) joinBtn.addEventListener("click", joinLobby);
-        const cancelBtn = byId("cancel-lobby-button");
+
+    const cancelBtn = byId("cancel-lobby-button");
     if (cancelBtn) cancelBtn.addEventListener("click", cancelLobby);
+
+    const createBtn = byId("create-room-button");
+    if (createBtn) createBtn.addEventListener("click", createRoom);
+
+    const closeBtn = byId("close-room-button");
+    if (closeBtn) closeBtn.addEventListener("click", closeRoom);
 
     const colorSelect = byId("lobby-tank-color");
     if (colorSelect) {
       colorSelect.addEventListener("change", () => {
         if (currentUser) renderProfile();
+      });
+    }
+
+    const roomsList = byId("lobby-rooms-list");
+    if (roomsList) {
+      roomsList.addEventListener("click", (e) => {
+        const btn = e.target.closest(".join-room-btn");
+        if (!btn) return;
+        joinCustomRoom(btn.dataset.roomId, btn.dataset.private === "true");
       });
     }
   }
@@ -88,10 +107,9 @@ export const HomePage = (function () {
       setLobbyState("error", "Sign in before searching for a match.");
       return;
     }
-    if (lobbyState === "searching" || lobbyState === "paired") return;
+    if (lobbyState === "searching" || lobbyState === "hosting" || lobbyState === "paired") return;
 
-    const colorEl = byId("lobby-tank-color");
-    const color = colorEl ? colorEl.value : "blue";
+    const color = (byId("lobby-tank-color") && byId("lobby-tank-color").value) || "blue";
     setLobbyState("searching", `Searching as ${color.toUpperCase()} tank…`);
     socket.emit("joinLobby", { username: currentUser.username, color });
   }
@@ -103,13 +121,62 @@ export const HomePage = (function () {
     resetLobby();
   }
 
+  function createRoom() {
+    if (!socket || !socket.connected) {
+      setLobbyState("error", "Not connected to the server — try again.");
+      return;
+    }
+    if (!currentUser) {
+      setLobbyState("error", "Sign in before creating a room.");
+      return;
+    }
+    if (lobbyState === "searching" || lobbyState === "hosting" || lobbyState === "paired") return;
 
+    const color = (byId("lobby-tank-color") && byId("lobby-tank-color").value) || "blue";
+    const roomName = (byId("room-name-input") && byId("room-name-input").value.trim()) || "";
+    const password = (byId("room-password-input") && byId("room-password-input").value.trim()) || "";
+
+    socket.emit("createRoom", { roomName, password, color });
+  }
+
+  function closeRoom() {
+    if (socket && socket.connected) {
+      socket.emit("closeRoom");
+    }
+    resetLobby();
+  }
+
+  function joinCustomRoom(roomId, isPrivate) {
+    if (!socket || !socket.connected) {
+      setLobbyState("error", "Not connected to the server — try again.");
+      return;
+    }
+    if (!currentUser) {
+      setLobbyState("error", "Sign in first to join a room.");
+      return;
+    }
+    let password = "";
+    if (isPrivate) {
+      const entered = window.prompt("This room is private. Enter room password:");
+      if (entered === null) return;
+      password = entered;
+    }
+    const color = (byId("lobby-tank-color") && byId("lobby-tank-color").value) || "blue";
+    socket.emit("joinRoom", { roomId, password, color });
+  }
 
   function bindSocket() {
     if (!socket) return;
 
     socket.on("lobbyUpdate", (data) => {
       renderWaitingList((data && data.waiting) || []);
+      lastRooms = (data && data.rooms) || [];
+      renderRoomsList(lastRooms);
+    });
+
+    socket.on("roomHosted", (info) => {
+      const privacy = info && info.isPrivate ? "Private 🔒" : "Public 🌐";
+      setLobbyState("hosting", `Hosting "${info.name}" (${privacy}) — waiting for rival…`);
     });
 
     socket.on("lobbyReady", (data) => {
@@ -170,6 +237,28 @@ export const HomePage = (function () {
     el.innerHTML = `Waiting queue (${list.length}): ${items}`;
   }
 
+  function renderRoomsList(rooms) {
+    const el = byId("lobby-rooms-list");
+    if (!el) return;
+    if (!rooms.length) {
+      el.innerHTML = "Open rooms: <strong>0</strong>";
+      return;
+    }
+    el.innerHTML = rooms.map((r) => {
+      const lock = r.isPrivate ? "🔒 Private" : "🌐 Public";
+      const isMine = currentUser && r.hostUsername === currentUser.username;
+      const btnHtml = isMine
+        ? `<em>(Your room)</em>`
+        : `<button type="button" class="hs-btn hs-btn-primary join-room-btn" data-room-id="${escapeHtml(r.id)}" data-private="${r.isPrivate}" ${!currentUser ? "disabled" : ""} style="padding:2px 10px;font-size:0.78rem;">${currentUser ? "Join" : "Sign in"}</button>`;
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.18);">
+          <span><strong>${escapeHtml(r.name)}</strong> · ${escapeHtml(r.hostName)} (${escapeHtml(r.hostColor)}) · ${lock}</span>
+          ${btnHtml}
+        </div>
+      `;
+    }).join("");
+  }
+
   function setLobbyState(state, message) {
     lobbyState = state;
 
@@ -181,28 +270,45 @@ export const HomePage = (function () {
       ready.hidden = state !== "paired";
       ready.textContent = state === "paired" ? "MATCH READY" : "";
     }
-        const colorSelect = byId("lobby-tank-color");
-    if (colorSelect) {
-      colorSelect.disabled = state === "searching" || state === "paired";
-    }
 
-    const cancelBtn = byId("cancel-lobby-button");
-    if (cancelBtn) {
-      cancelBtn.hidden = state !== "searching";
-    }
+    const locked = state === "searching" || state === "hosting" || state === "paired";
+    const labels = {
+      searching: "Searching…",
+      hosting: "Hosting Room…",
+      paired: "Opponent Found"
+    };
 
-
-    const labels = { searching: "Searching…", paired: "Opponent Found" };
     const joinBtn = byId("join-lobby-button");
     if (joinBtn) {
-      joinBtn.disabled = !currentUser || state === "searching" || state === "paired";
+      joinBtn.disabled = !currentUser || locked;
       joinBtn.textContent = !currentUser ? "Sign In to Play" : (labels[state] || "Find Match");
     }
 
+    const cancelBtn = byId("cancel-lobby-button");
+    if (cancelBtn) cancelBtn.hidden = state !== "searching";
+
+    const createBtn = byId("create-room-button");
+    if (createBtn) createBtn.disabled = !currentUser || locked;
+
+    const closeBtn = byId("close-room-button");
+    if (closeBtn) closeBtn.hidden = state !== "hosting";
+
+    const colorSelect = byId("lobby-tank-color");
+    if (colorSelect) colorSelect.disabled = locked;
+
+    const roomNameInput = byId("room-name-input");
+    if (roomNameInput) roomNameInput.disabled = !currentUser || locked;
+
+    const roomPwInput = byId("room-password-input");
+    if (roomPwInput) roomPwInput.disabled = !currentUser || locked;
+
     const suffix =
-      { searching: " is-searching", paired: " is-ready", error: " is-error" }[
-        state
-      ] || "";
+      {
+        searching: " is-searching",
+        hosting: " is-searching",
+        paired: " is-ready",
+        error: " is-error"
+      }[state] || "";
 
     const dot = byId("hs-lobby-dot");
     if (dot) dot.className = "hs-lobby-dot" + suffix;
@@ -217,7 +323,7 @@ export const HomePage = (function () {
       setLobbyState("idle", "Sign in to join the queue.");
       return;
     }
-    setLobbyState("idle", "Ready to search for an opponent.");
+    setLobbyState("idle", "Ready to search or host a room.");
   }
 
   /* ------------------------------------------------------------------

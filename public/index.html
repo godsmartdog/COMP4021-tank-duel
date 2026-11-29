@@ -58,17 +58,7 @@
                 <ul class="hs-rules">
                   <li><span class="hs-rule-icon">⟲</span><span>Shells bounce off maze walls up to <strong>3 times</strong>; 1 direct or ricochet hit destroys an unshielded tank.</span></li>
                   <li><span class="hs-rule-icon">⏱</span><span>First to <strong>3 kills</strong> wins immediately, or the highest score when the <strong>3:00</strong> timer ends (tied = Draw).</span></li>
-                                    <li>
-                    <span class="hs-rule-icon">★</span>
-                    <span>
-                      <strong>Tank Perks:</strong>
-                      <strong>Blue</strong> (Balanced),
-                      <strong>Red</strong> (+Shell Speed / -Move &amp; Reload),
-                      <strong>Green</strong> (+Move Speed / -Shell &amp; Reload),
-                      <strong>Yellow</strong> (+Fire Rate / -Move &amp; Shell) — pick yours in the lobby before searching.
-                    </span>
-                  </li>
-
+                  <li><span class="hs-rule-icon">★</span><span><strong>Tank Perks:</strong> <strong>Blue</strong> (Balanced), <strong>Red</strong> (+Shell Speed / -Move &amp; Reload), <strong>Green</strong> (+Move Speed / -Shell &amp; Reload), <strong>Yellow</strong> (+Fire Rate / -Move &amp; Shell) — pick yours in the lobby before searching.</span></li>
                   <li><span class="hs-rule-icon">⚡</span><span><strong>Cheat Mode (<kbd>C</kbd>):</strong> Toggle ON/OFF during a match for an Invincible Shield + Rapid-Fire high-speed shells.</span></li>
                 </ul>
               </section>
@@ -166,7 +156,7 @@
                 <button id="signout-button" class="hs-btn hs-btn-ghost hs-signout" type="button" hidden>Sign Out</button>
               </section>
 
-              <!-- Public Live Pairing Lobby (Visible to all visitors; sign in required to join) -->
+              <!-- Public Live Pairing Lobby (Visible to all visitors; sign in required to join/create) -->
               <section id="lobby-section" class="hs-card hs-card--lobby" aria-label="Matchmaking">
                 <div class="hs-card-head">
                   <h2 id="hs-lobby-heading">Live Pairing Lobby</h2>
@@ -182,10 +172,9 @@
                     <option value="green">Green — +Move Speed / -Bullet &amp; Reload</option>
                     <option value="yellow">Yellow — +Fire Rate / -Move &amp; Bullet</option>
                   </select>
-
                 </div>
 
-                <!-- Live Public Waiting List -->
+                <!-- Live Public Waiting Queue -->
                 <div id="lobby-waiting-list" class="hs-muted hs-small" style="margin-bottom: 10px;">
                   Waiting queue: <strong>0 players</strong> waiting.
                 </div>
@@ -195,13 +184,29 @@
                   <div class="hs-lobby-copy">
                     <p id="lobby-message" class="hs-lobby-message">Sign in to join the queue.</p>
                     <p id="lobby-ready" class="hs-lobby-ready" hidden></p>
-                    <p class="hs-muted hs-small">Two signed-in players are paired automatically into a private room.</p>
+                    <p class="hs-muted hs-small">Quick search pairs 2 players, or create/join a custom room below.</p>
                   </div>
                 </div>
+
                 <button id="join-lobby-button" class="hs-btn hs-btn-primary hs-lobby-btn" type="button" disabled>Sign In to Play</button>
-                 
                 <button id="cancel-lobby-button" class="hs-btn hs-btn-ghost hs-lobby-btn" type="button" hidden style="margin-top: 8px;">Cancel Search</button>
 
+                <!-- Custom Public / Private Rooms -->
+                <hr style="border: 0; border-top: 1px solid rgba(148,163,184,0.2); margin: 14px 0;">
+                <div class="hs-form" style="gap: 6px;">
+                  <label for="room-name-input">Create Room (Optional Password = Private)</label>
+                  <input id="room-name-input" maxlength="20" placeholder="Room name (e.g. Duel 1)">
+                  <input id="room-password-input" type="password" maxlength="20" placeholder="Password (leave blank for Public)">
+                  <div class="hs-form-actions">
+                    <button id="create-room-button" class="hs-btn hs-btn-ghost" type="button" disabled>Create Room</button>
+                    <button id="close-room-button" class="hs-btn hs-btn-ghost" type="button" hidden>Close Room</button>
+                  </div>
+                </div>
+
+                <!-- Live Public & Private Rooms List -->
+                <div id="lobby-rooms-list" class="hs-muted hs-small" style="margin-top: 10px;">
+                  Open rooms: <strong>0</strong>
+                </div>
               </section>
 
               <section id="hs-quick-card" class="hs-card hs-card--quick">
@@ -348,4 +353,3 @@
     <script type="module" src="js/main.js"></script>
   </body>
 </html>
-

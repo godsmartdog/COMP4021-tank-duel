@@ -10,6 +10,7 @@ const argon2 = require("argon2");
 const USERS_FILE = path.join(__dirname, "..", "data", "users.json");
 const waiting = [];
 const occupied = new Set();
+const socketUsers = new Map();
 
 function readUsers() {
     const raw = JSON.parse(fs.readFileSync(USERS_FILE, "utf8"));
@@ -90,10 +91,20 @@ function registerRoutes(app) {
     });
 }
 
-function registerSocketHandlers(io, socket) {
+function sessionUserOf(socket) {
+    const session = socket.request && socket.request.session;
+    return (session && session.user) || null;
+}
+
+function releaseOccupied(socket) {
+    const user = sessionUserOf(socket);
+    const username = socketUsers.get(socket.id) || (user && user.username);
+    if (username) occupied.delete(username);
+}
+
+function registerSocketHandlers(io, socket, gameEngine) {
     socket.on("joinLobby", (data) => {
-        const session = socket.request && socket.request.session;
-        const sessionUser = session && session.user;
+        const sessionUser = sessionUserOf(socket);
         const username = typeof data === "string" ? data : (data && data.username) || (sessionUser && sessionUser.username);
         if (!username) {
             socket.emit("lobbyError", "You must be signed in.");
@@ -105,6 +116,7 @@ function registerSocketHandlers(io, socket) {
         }
         if (waiting.some(function (w) { return w.username === username; })) return;
 
+        socketUsers.set(socket.id, username);
         waiting.push({ socketId: socket.id, username });
         if (waiting.length >= 2) {
             const pair = waiting.splice(0, 2);
@@ -113,15 +125,34 @@ function registerSocketHandlers(io, socket) {
                 const s = io.sockets.sockets.get(player.socketId);
                 if (s) s.emit("lobbyReady", { players: pair.map((p) => p.username) });
             }
+
+            // Hand the pair to the game engine, which joins both sockets to a
+            // room and emits matchStart. If the engine is unavailable, the
+            // players are released so they can search again.
+            const roomId = `room_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            const started = gameEngine && typeof gameEngine.startRoom === "function"
+                ? gameEngine.startRoom(io, roomId, pair[0], pair[1])
+                : false;
+
+            if (!started) {
+                for (const player of pair) occupied.delete(player.username);
+                for (const player of pair) {
+                    const s = io.sockets.sockets.get(player.socketId);
+                    if (s) s.emit("lobbyError", "Could not start the match. Please try again.");
+                }
+            }
         }
     });
+
+    // Returning to the home screen frees the account for a new match.
+    socket.on("leaveGameOver", () => releaseOccupied(socket));
+    socket.on("getLobby", () => releaseOccupied(socket));
 
     socket.on("disconnect", () => {
         const index = waiting.findIndex(function (w) { return w.socketId === socket.id; });
         if (index >= 0) waiting.splice(index, 1);
-        const session = socket.request && socket.request.session;
-        const user = session && session.user;
-        if (user) occupied.delete(user.username);
+        releaseOccupied(socket);
+        socketUsers.delete(socket.id);
     });
 }
 

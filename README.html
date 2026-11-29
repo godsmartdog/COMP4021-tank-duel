@@ -69,6 +69,11 @@
       On both start pages, click <strong>Find Match</strong>. The server pairs the
       two players and starts the match on both browsers.
     </p>
+    <p>
+      Both tanks move and shoot in real time over Socket.IO. The server runs the
+      30 Hz game loop and broadcasts one shared snapshot to both players, so
+      movement, ricochets, power-ups and kills stay in sync.
+    </p>
 
     <h2>Practice mode</h2>
     <p>

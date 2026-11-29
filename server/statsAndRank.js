@@ -280,9 +280,11 @@ function registerSocketHandlers(io, socket, hooks = {}) {
     socket.on("requestRematch", (data = {}) => {
         const roomId = data.roomId;
         const sessionUser = socket.request && socket.request.session && socket.request.session.user;
-        const username = (sessionUser && sessionUser.username) || data.username;
+        // Prefer the username the client is currently showing. The socket's
+        // session username can be stale after sign-out/sign-in without reload.
+        const claimedUsername = data.username || (sessionUser && sessionUser.username);
 
-        if (!roomId || !username || !rematchRooms.has(roomId)) {
+        if (!roomId || !rematchRooms.has(roomId)) {
             socket.emit("rematchStatus", {
                 status: "unavailable",
                 message: "Opponent already left the room. Return to Home to pair up again."
@@ -291,50 +293,77 @@ function registerSocketHandlers(io, socket, hooks = {}) {
         }
 
         const entry = rematchRooms.get(roomId);
-        // Update latest socketId for this player
-        const pObj = entry.players.find((p) => p.username === username);
-        if (pObj) pObj.socketId = socket.id;
 
-        entry.readySet.add(username);
+        // Identify the voter by the live socket first, then fall back to the
+        // claimed username. This keeps the two slots distinct even when both
+        // sockets share the same (stale) session user.
+        let pObj = entry.players.find((p) => p.socketId && p.socketId === socket.id);
+        if (!pObj && claimedUsername) {
+            pObj = entry.players.find((p) => p.username === claimedUsername);
+        }
+        if (!pObj) {
+            socket.emit("rematchStatus", {
+                status: "unavailable",
+                message: "Could not verify your player slot. Return to Home to pair up again."
+            });
+            return;
+        }
+
+        // Update latest socketId for this player
+        pObj.socketId = socket.id;
+        entry.readySet.add(pObj.username);
 
         if (entry.readySet.size < 2) {
             io.to(roomId).emit("rematchStatus", {
                 status: "waiting",
                 readyPlayers: Array.from(entry.readySet),
-                message: `${username} wants a rematch! Waiting for opponent...`
+                message: `${pObj.username} wants a rematch! Waiting for opponent...`
             });
-        } else {
-            // Both players clicked Rematch -> start a fresh match!
-            rematchRooms.delete(roomId);
-            const newRoomId = `room_rematch_${Date.now()}`;
-            const [p1, p2] = entry.players;
-
-            // Ensure both sockets join the new roomId cleanly
-            const s1 = p1.socketId ? io.sockets.sockets.get(p1.socketId) : null;
-            const s2 = p2.socketId ? io.sockets.sockets.get(p2.socketId) : null;
-            if (!s1 || !s2) {
-                io.to(roomId).emit("rematchStatus", {
-                    status: "unavailable",
-                    message: "Opponent disconnected. Please return to Home Lobby."
-                });
-                return;
-            }
-
-            s1.leave(roomId);
-            s2.leave(roomId);
-            s1.join(newRoomId);
-            s2.join(newRoomId);
-
-            io.to(newRoomId).emit("rematchStart", {
-                roomId: newRoomId,
-                players: [p1, p2]
-            });
-
-            // Trigger Role 1's gameEngine.startRoom(...) via hook
-            if (typeof hooks.onStartRematch === "function") {
-                hooks.onStartRematch(io, newRoomId, p1, p2);
-            }
+            return;
         }
+
+        // Both players clicked Rematch -> start a fresh match!
+        const [p1, p2] = entry.players;
+
+        // Ensure both sockets are still connected before creating the room.
+        const s1 = p1.socketId ? io.sockets.sockets.get(p1.socketId) : null;
+        const s2 = p2.socketId ? io.sockets.sockets.get(p2.socketId) : null;
+        if (!s1 || !s2) {
+            rematchRooms.delete(roomId);
+            io.to(roomId).emit("rematchStatus", {
+                status: "unavailable",
+                message: "Opponent disconnected. Please return to Home Lobby."
+            });
+            return;
+        }
+
+        const newRoomId = `room_rematch_${Date.now()}`;
+        let started = false;
+
+        // Trigger Role 1's gameEngine.startRoom(...) via hook
+        if (typeof hooks.onStartRematch === "function") {
+            started = hooks.onStartRematch(io, newRoomId, p1, p2) !== false;
+        }
+
+        if (!started) {
+            // Keep the finished-room entry so the players can simply retry.
+            entry.readySet.clear();
+            io.to(roomId).emit("rematchStatus", {
+                status: "error",
+                readyPlayers: [],
+                message: "Could not start the rematch. Please click PLAY AGAIN again."
+            });
+            return;
+        }
+
+        rematchRooms.delete(roomId);
+        s1.leave(roomId);
+        s2.leave(roomId);
+
+        io.to(newRoomId).emit("rematchStart", {
+            roomId: newRoomId,
+            players: [p1, p2]
+        });
     });
 
     socket.on("leaveGameOver", (data = {}) => {

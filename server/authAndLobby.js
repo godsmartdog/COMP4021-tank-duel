@@ -55,7 +55,15 @@ function registerRoutes(app) {
             res.json({ error: "Username has already been used." });
             return;
         }
-        users[username] = { avatar, name, password: await argon2.hash(password), stats: defaultStats() };
+        const displayName = name.trim();
+        const duplicateName = Object.values(users).some(function (account) {
+            return String(account.name || "").trim().toLowerCase() === displayName.toLowerCase();
+        });
+        if (duplicateName) {
+            res.json({ error: "Display name has already been used." });
+            return;
+        }
+        users[username] = { avatar, name: displayName, password: await argon2.hash(password), stats: defaultStats() };
         writeUsers(users);
         res.json({ success: true });
     });

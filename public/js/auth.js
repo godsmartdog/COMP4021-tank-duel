@@ -31,11 +31,14 @@ window.Auth = (function () {
         $("#register-button").on("click", function (event) {
             event.preventDefault();
             const username = $("#register-username").val().trim();
-            const avatar = $("#register-avatar").val();
             const name = $("#register-name").val().trim();
             const password = $("#register-password").val().trim();
             const confirmPassword = $("#register-confirm").val().trim();
 
+            if (password.length < 4) {
+                $("#register-message").text("Password must be at least 4 characters.");
+                return;
+            }
             if (password !== confirmPassword) {
                 $("#register-message").text("Passwords do not match.");
                 return;
@@ -43,7 +46,7 @@ window.Auth = (function () {
             fetch("/register", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ username, avatar, name, password })
+                body: JSON.stringify({ username, name, password })
             })
                 .then((res) => res.json())
                 .then((json) => {
@@ -74,6 +77,8 @@ window.Auth = (function () {
                         return;
                     }
                     setUser(json.user);
+                    if (window.socket) window.socket.disconnect().connect();
+
                 });
         });
 
@@ -82,7 +87,11 @@ window.Auth = (function () {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: "{}"
-            }).then(() => setUser(null));
+            }).then(() =>{
+                setUser(null);
+                if (window.socket) window.socket.disconnect().connect();
+            });
+            
         });
 
         fetch("/validate")
@@ -101,8 +110,7 @@ window.Auth = (function () {
         $("#signin-form").prop("hidden", true);
         $("#signed-in-as").text(signedIn ? "Signed in as " + user.username : "Not signed in.");
         $("#signout-button").prop("hidden", !signedIn);
-        $("#lobby-section").prop("hidden", !signedIn);
-        if (currentUserChanged) currentUserChanged(signedIn ? { username: user.username, name: user.name } : null);
+        if (currentUserChanged) currentUserChanged(signedIn ? { username: user.username, name: user.name, avatar: user.avatar } : null);
     }
 
     function getUser() {

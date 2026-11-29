@@ -1,5 +1,5 @@
 // Server-authoritative 1v1 match engine.
-// Owns the 30 Hz room loop, tank/bullet physics, power-ups and match end.
+// Owns the 30 Hz room loop, tank/bullet physics, 4 tank perks, power-ups and match end.
 // Clients only render snapshots and send input over Socket.IO.
 
 const { performance } = require("perf_hooks");
@@ -31,6 +31,16 @@ const CONFIG = {
     speedMs: 8000,
     tripleMs: 8000
 };
+
+// Pre-match tank class perks by selected color
+// Pre-match tank class perks with tradeoffs (Blue = pure balanced)
+const TANK_PERKS = {
+    blue:   { tankSpeed: 190, bulletSpeed: 420, fireCooldownMs: 420 }, // Balanced
+    red:    { tankSpeed: 165, bulletSpeed: 540, fireCooldownMs: 480 }, // Fast Shell, slower move/reload
+    green:  { tankSpeed: 235, bulletSpeed: 360, fireCooldownMs: 460 }, // Fast Move, slower shell/reload
+    yellow: { tankSpeed: 170, bulletSpeed: 370, fireCooldownMs: 300 }  // Fast Reload, slower move/shell
+};
+
 
 const MAZE = [
     "########################",
@@ -146,11 +156,14 @@ function resolvePlayer(io, info, spawn, fallbackColor) {
     const users = statsAndRank.readUsers();
     const account = users[info.username] || {};
     const now = performance.now();
+    const color = info.color || account.avatar || fallbackColor;
+    const perks = TANK_PERKS[color] || TANK_PERKS.blue;
 
     return {
         username: info.username,
         name: info.name || account.name || info.username,
-        color: info.color || account.avatar || fallbackColor,
+        color,
+        perks,
         socketId: socket.id,
         socket,
         spawn: { x: spawn.x, y: spawn.y },
@@ -300,8 +313,8 @@ function updatePlayers(room, now, dt) {
         }
 
         player.isMoving = length > 0;
-        const speed =
-            player.speedUntil > now ? CONFIG.tankSpeed * 1.5 : CONFIG.tankSpeed;
+        const baseSpeed = (player.perks && player.perks.tankSpeed) || CONFIG.tankSpeed;
+        const speed = player.speedUntil > now ? baseSpeed * 1.5 : baseSpeed;
         movePlayer(player, dx * speed * dt, dy * speed * dt);
 
         if (player.input.shoot && now >= player.cooldownUntil) {
@@ -381,13 +394,15 @@ function checkRespawns(room, now) {
 function fire(room, player, now) {
     const cheat = player.cheatMode;
     const triple = player.tripleUntil > now;
-    const speed = cheat ? CONFIG.cheatBulletSpeed : CONFIG.bulletSpeed;
+    const baseBulletSpeed = (player.perks && player.perks.bulletSpeed) || CONFIG.bulletSpeed;
+    const baseCooldown = (player.perks && player.perks.fireCooldownMs) || CONFIG.fireCooldownMs;
+    const speed = cheat ? CONFIG.cheatBulletSpeed : baseBulletSpeed;
     const angles = triple
         ? [player.angle - CONFIG.tripleSpread, player.angle, player.angle + CONFIG.tripleSpread]
         : [player.angle];
 
     player.cooldownUntil =
-        now + (cheat ? CONFIG.cheatCooldownMs : CONFIG.fireCooldownMs);
+        now + (cheat ? CONFIG.cheatCooldownMs : baseCooldown);
 
     angles.forEach((angle) => {
         const x = player.x + Math.cos(angle) * (CONFIG.tankRadius + 10);
@@ -453,8 +468,6 @@ function updateBullets(room, now, dt) {
 
             for (const player of room.players) {
                 if (player.deadUntil > now) continue;
-                // A player is immune to their own shells, so wall-adjacent
-                // shots do not turn into instant suicides.
                 if (player.username === bullet.owner) continue;
 
                 const distance = Math.hypot(player.x - bullet.x, player.y - bullet.y);
@@ -550,7 +563,6 @@ function spawnPowerUp(room, now) {
     });
 }
 
-// Pick a random open floor tile, away from walls, tanks and other power-ups.
 function randomPowerUpPosition(room, now) {
     const maxX = MAZE[0].length - 1;
     const maxY = MAZE.length - 1;
@@ -563,7 +575,6 @@ function randomPowerUpPosition(room, now) {
         const x = tx * CONFIG.tile + CONFIG.tile / 2;
         const y = ty * CONFIG.tile + CONFIG.tile / 2;
 
-        // Keep the 30x30 sprite clear of walls.
         if (circleHitsAny(x, y, 20)) continue;
 
         if (room.powerups.some((item) => Math.hypot(item.x - x, item.y - y) < 80)) {
@@ -749,8 +760,6 @@ function endMatch(io, room, reason, winner, now) {
     room.players.forEach((player) => socketRooms.delete(player.socketId));
 }
 
-// `users.json` also stores metadata keys (`_comment`, `users`); the leaderboard
-// should only contain real accounts.
 function visibleLeaderboard(list) {
     return (list || []).filter(
         (row) =>

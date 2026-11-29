@@ -1,4 +1,4 @@
-// Game start page: profile, matchmaking and leaderboard.
+// Game start page: profile, pre-match tank perks, public live matchmaking & leaderboard.
 export const HomePage = (function () {
   let socket = null;
   let currentUser = null;
@@ -45,9 +45,9 @@ export const HomePage = (function () {
 
     const name = currentUser.name || currentUser.username || "Player";
     const username = currentUser.username || "player";
-    const color = ["blue", "red", "green", "yellow"].includes(currentUser.avatar)
-      ? currentUser.avatar
-      : "blue";
+    const colorEl = byId("lobby-tank-color");
+    const chosen = (colorEl && colorEl.value) || currentUser.avatar || "blue";
+    const color = ["blue", "red", "green", "yellow"].includes(chosen) ? chosen : "blue";
 
     const avatar = byId("hs-profile-avatar");
     if (avatar) {
@@ -62,12 +62,21 @@ export const HomePage = (function () {
   }
 
   /* ------------------------------------------------------------------
-   * Matchmaking
+   * Matchmaking & Pre-Match Tank Color
    * ---------------------------------------------------------------- */
 
   function bindLobby() {
     const joinBtn = byId("join-lobby-button");
     if (joinBtn) joinBtn.addEventListener("click", joinLobby);
+        const cancelBtn = byId("cancel-lobby-button");
+    if (cancelBtn) cancelBtn.addEventListener("click", cancelLobby);
+
+    const colorSelect = byId("lobby-tank-color");
+    if (colorSelect) {
+      colorSelect.addEventListener("change", () => {
+        if (currentUser) renderProfile();
+      });
+    }
   }
 
   function joinLobby() {
@@ -81,12 +90,27 @@ export const HomePage = (function () {
     }
     if (lobbyState === "searching" || lobbyState === "paired") return;
 
-    setLobbyState("searching", "Searching for an opponent…");
-    socket.emit("joinLobby", currentUser.username);
+    const colorEl = byId("lobby-tank-color");
+    const color = colorEl ? colorEl.value : "blue";
+    setLobbyState("searching", `Searching as ${color.toUpperCase()} tank…`);
+    socket.emit("joinLobby", { username: currentUser.username, color });
   }
+
+  function cancelLobby() {
+    if (socket && socket.connected) {
+      socket.emit("leaveLobby");
+    }
+    resetLobby();
+  }
+
+
 
   function bindSocket() {
     if (!socket) return;
+
+    socket.on("lobbyUpdate", (data) => {
+      renderWaitingList((data && data.waiting) || []);
+    });
 
     socket.on("lobbyReady", (data) => {
       const players = (data && data.players) || [];
@@ -126,10 +150,24 @@ export const HomePage = (function () {
     });
 
     socket.on("connect", () => {
-      if (lobbyState === "error") {
-        setLobbyState("idle", "Ready to search for an opponent.");
-      }
+      socket.emit("getLobby");
+      if (lobbyState === "error") resetLobby();
     });
+
+    socket.emit("getLobby");
+  }
+
+  function renderWaitingList(list) {
+    const el = byId("lobby-waiting-list");
+    if (!el) return;
+    if (!list.length) {
+      el.innerHTML = "Waiting queue: <strong>0 players</strong> waiting.";
+      return;
+    }
+    const items = list
+      .map((p) => `<strong>${escapeHtml(p.name || p.username)}</strong> (${escapeHtml(p.color || "blue")})`)
+      .join(", ");
+    el.innerHTML = `Waiting queue (${list.length}): ${items}`;
   }
 
   function setLobbyState(state, message) {
@@ -143,12 +181,22 @@ export const HomePage = (function () {
       ready.hidden = state !== "paired";
       ready.textContent = state === "paired" ? "MATCH READY" : "";
     }
+        const colorSelect = byId("lobby-tank-color");
+    if (colorSelect) {
+      colorSelect.disabled = state === "searching" || state === "paired";
+    }
+
+    const cancelBtn = byId("cancel-lobby-button");
+    if (cancelBtn) {
+      cancelBtn.hidden = state !== "searching";
+    }
+
 
     const labels = { searching: "Searching…", paired: "Opponent Found" };
     const joinBtn = byId("join-lobby-button");
     if (joinBtn) {
-      joinBtn.disabled = state === "searching" || state === "paired";
-      joinBtn.textContent = labels[state] || "Find Match";
+      joinBtn.disabled = !currentUser || state === "searching" || state === "paired";
+      joinBtn.textContent = !currentUser ? "Sign In to Play" : (labels[state] || "Find Match");
     }
 
     const suffix =
@@ -165,6 +213,10 @@ export const HomePage = (function () {
 
   function resetLobby() {
     clearTimeout(pairedTimer);
+    if (!currentUser) {
+      setLobbyState("idle", "Sign in to join the queue.");
+      return;
+    }
     setLobbyState("idle", "Ready to search for an opponent.");
   }
 
@@ -245,3 +297,4 @@ export const HomePage = (function () {
 
   return { init, setUser, refreshLeaderboard: loadLeaderboard };
 })();
+

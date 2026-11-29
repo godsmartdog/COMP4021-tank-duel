@@ -19,7 +19,7 @@
               <div class="hs-brand-copy">
                 <p class="hs-kicker">COMP 4021 · 1v1 Tank Maze Duel</p>
                 <h1>Ricochet Rumble</h1>
-                <p class="hs-tagline">Bank shots off the maze, grab power-ups, and out-duel your rival.</p>
+                <p class="hs-tagline">A real-time 2-player maze tank duel — bank ricochet shots off walls, collect power-ups, and out-duel your rival.</p>
               </div>
             </div>
             <div class="hs-hero-badges">
@@ -31,15 +31,16 @@
 
           <div class="hs-grid">
             <div class="hs-main">
+              <!-- Game Description, Controls & Rules (Rubric: Home Page Instructions 5 Marks) -->
               <section class="hs-card hs-card--how">
                 <div class="hs-card-head">
                   <h2>How to play</h2>
-                  <span class="hs-chip">Arcade controls</span>
+                  <span class="hs-chip">Rules &amp; controls</span>
                 </div>
                 <div class="hs-controls">
                   <div class="hs-control">
                     <div class="hs-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
-                    <span>Move</span>
+                    <span>Move tank</span>
                   </div>
                   <div class="hs-control">
                     <div class="hs-keys"><kbd>Mouse</kbd></div>
@@ -49,11 +50,26 @@
                     <div class="hs-keys"><kbd>Space</kbd><span class="hs-or">or</span><kbd>Click</kbd></div>
                     <span>Shoot</span>
                   </div>
+                  <div class="hs-control">
+                    <div class="hs-keys"><kbd>C</kbd></div>
+                    <span>Cheat mode</span>
+                  </div>
                 </div>
                 <ul class="hs-rules">
-                  <li><span class="hs-rule-icon">⟲</span><span>Shells ricochet up to <strong>3 times</strong>; one hit destroys a tank.</span></li>
-                  <li><span class="hs-rule-icon">⏱</span><span>First to <strong>3 kills</strong> wins, or the highest score when <strong>3:00</strong> ends.</span></li>
-                  <li><span class="hs-rule-icon">✦</span><span>Power-ups spawn at random open spots in the maze: Shield, Speed Boost, Triple Shot.</span></li>
+                  <li><span class="hs-rule-icon">⟲</span><span>Shells bounce off maze walls up to <strong>3 times</strong>; 1 direct or ricochet hit destroys an unshielded tank.</span></li>
+                  <li><span class="hs-rule-icon">⏱</span><span>First to <strong>3 kills</strong> wins immediately, or the highest score when the <strong>3:00</strong> timer ends (tied = Draw).</span></li>
+                                    <li>
+                    <span class="hs-rule-icon">★</span>
+                    <span>
+                      <strong>Tank Perks:</strong>
+                      <strong>Blue</strong> (Balanced),
+                      <strong>Red</strong> (+Shell Speed / -Move &amp; Reload),
+                      <strong>Green</strong> (+Move Speed / -Shell &amp; Reload),
+                      <strong>Yellow</strong> (+Fire Rate / -Move &amp; Shell) — pick yours in the lobby before searching.
+                    </span>
+                  </li>
+
+                  <li><span class="hs-rule-icon">⚡</span><span><strong>Cheat Mode (<kbd>C</kbd>):</strong> Toggle ON/OFF during a match for an Invincible Shield + Rapid-Fire high-speed shells.</span></li>
                 </ul>
               </section>
 
@@ -119,17 +135,10 @@
                     <h3>Create account</h3>
                     <label for="register-username">Username</label>
                     <input id="register-username" maxlength="10" autocomplete="username" placeholder="letters, numbers, _">
-                    <label for="register-avatar">Tank color</label>
-                    <select id="register-avatar">
-                      <option value="blue">Blue</option>
-                      <option value="red">Red</option>
-                      <option value="green">Green</option>
-                      <option value="yellow">Yellow</option>
-                    </select>
                     <label for="register-name">Display name</label>
                     <input id="register-name" maxlength="16" autocomplete="nickname" placeholder="Name shown in the arena">
                     <label for="register-password">Password</label>
-                    <input id="register-password" type="password" autocomplete="new-password" placeholder="Password">
+                    <input id="register-password" type="password" autocomplete="new-password" placeholder="At least 4 characters">
                     <label for="register-confirm">Confirm password</label>
                     <input id="register-confirm" type="password" autocomplete="new-password" placeholder="Repeat password">
                     <div class="hs-form-actions">
@@ -157,20 +166,42 @@
                 <button id="signout-button" class="hs-btn hs-btn-ghost hs-signout" type="button" hidden>Sign Out</button>
               </section>
 
-              <section id="lobby-section" class="hs-card hs-card--lobby" hidden aria-label="Matchmaking">
+              <!-- Public Live Pairing Lobby (Visible to all visitors; sign in required to join) -->
+              <section id="lobby-section" class="hs-card hs-card--lobby" aria-label="Matchmaking">
                 <div class="hs-card-head">
-                  <h2 id="hs-lobby-heading">Find a duel</h2>
+                  <h2 id="hs-lobby-heading">Live Pairing Lobby</h2>
                   <span id="hs-lobby-dot" class="hs-lobby-dot" aria-hidden="true"></span>
                 </div>
+
+                <!-- Pre-Match Tank Color & Perk Selector -->
+                <div class="hs-form" style="margin-bottom: 12px;">
+                  <label for="lobby-tank-color">Choose Tank &amp; Perk</label>
+                  <select id="lobby-tank-color">
+                    <option value="blue">Blue — Balanced (No debuff)</option>
+                    <option value="red">Red — +Bullet Speed / -Move &amp; Reload</option>
+                    <option value="green">Green — +Move Speed / -Bullet &amp; Reload</option>
+                    <option value="yellow">Yellow — +Fire Rate / -Move &amp; Bullet</option>
+                  </select>
+
+                </div>
+
+                <!-- Live Public Waiting List -->
+                <div id="lobby-waiting-list" class="hs-muted hs-small" style="margin-bottom: 10px;">
+                  Waiting queue: <strong>0 players</strong> waiting.
+                </div>
+
                 <div class="hs-lobby-body">
                   <div id="hs-radar" class="hs-radar" aria-hidden="true"><span></span></div>
                   <div class="hs-lobby-copy">
-                    <p id="lobby-message" class="hs-lobby-message">Ready to search for an opponent.</p>
+                    <p id="lobby-message" class="hs-lobby-message">Sign in to join the queue.</p>
                     <p id="lobby-ready" class="hs-lobby-ready" hidden></p>
-                    <p class="hs-muted hs-small">Two signed-in players are paired automatically.</p>
+                    <p class="hs-muted hs-small">Two signed-in players are paired automatically into a private room.</p>
                   </div>
                 </div>
-                <button id="join-lobby-button" class="hs-btn hs-btn-primary hs-lobby-btn" type="button">Find Match</button>
+                <button id="join-lobby-button" class="hs-btn hs-btn-primary hs-lobby-btn" type="button" disabled>Sign In to Play</button>
+                 
+                <button id="cancel-lobby-button" class="hs-btn hs-btn-ghost hs-lobby-btn" type="button" hidden style="margin-top: 8px;">Cancel Search</button>
+
               </section>
 
               <section id="hs-quick-card" class="hs-card hs-card--quick">
@@ -247,7 +278,7 @@
             <div class="gp-toast" id="gp-toast" hidden></div>
 
             <div class="gp-hint" id="gp-hint">
-              <kbd>WASD</kbd> move · <kbd>Mouse</kbd> aim · <kbd>Space</kbd>/<kbd>Click</kbd> shoot
+              <kbd>WASD</kbd> move · <kbd>Mouse</kbd> aim · <kbd>Space</kbd>/<kbd>Click</kbd> shoot · <kbd>C</kbd> cheat
             </div>
 
             <div class="gp-connection" id="gp-connection" hidden>RECONNECTING…</div>
@@ -255,28 +286,20 @@
         </div>
       </section>
 
-      <!--  Game Over View -->
+      <!-- Game Over View -->
       <section id="game-over-view" aria-label="Game over" hidden>
         <div class="io-gameover-backdrop">
           <div class="io-gameover-card">
-
-            <!-- Top Outcome Ribbon & Match Conclusion -->
             <header class="io-header">
               <div id="go-outcome-pill" class="io-outcome-pill">MATCH COMPLETE</div>
               <h1 id="go-title" class="io-title">VICTORY!</h1>
               <p id="go-summary" class="io-subtitle">First to 3 Kills • 01:14</p>
             </header>
 
-            <!-- 1v1 Head-to-Head Duel Scoreboard (Shell Shockers / Krunker style) -->
             <div id="go-versus-card" class="io-versus-card"></div>
-
-            <!-- Personal Highlight KPI Tiles (Surviv.io style) -->
             <div id="go-kpi-grid" class="io-kpi-grid"></div>
 
-            <!-- Two-Column Main Body: Left = Both Players' Match Stats | Right = Diep.io Ranking Bars -->
             <div class="io-panels-grid">
-
-              <!-- Panel 1: Match Statistics for Both Players (10 Marks) -->
               <div class="io-panel">
                 <div class="io-panel-header">
                   <span>⚔️ MATCH BREAKDOWN</span>
@@ -297,7 +320,6 @@
                 </table>
               </div>
 
-              <!-- Panel 2: Diep.io Style Progress-Bar Leaderboard (10 Marks) -->
               <div class="io-panel">
                 <div class="io-panel-header">
                   <span>🏆 TOP COMMANDERS</span>
@@ -305,10 +327,8 @@
                 </div>
                 <div id="go-rank-list" class="io-rank-list"></div>
               </div>
-
             </div>
 
-            <!-- 3. Arcade 3D Action Buttons: Restart & Back to Home (10 Marks) -->
             <p id="go-rematch-msg" class="io-rematch-msg"></p>
             <div class="io-actions">
               <button id="go-restart-btn" type="button" class="io-btn io-btn-primary">
@@ -318,7 +338,6 @@
                 ⌂ HOME LOBBY
               </button>
             </div>
-
           </div>
         </div>
       </section>

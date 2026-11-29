@@ -69,8 +69,9 @@ io.on("connection", (socket) => {
   statsAndRank.registerSocketHandlers(io, socket, {
     onStartRematch: (ioInstance, newRoomId, player1, player2) => {
       if (gameEngine && typeof gameEngine.startRoom === "function") {
-        gameEngine.startRoom(ioInstance, newRoomId, player1, player2);
+        return gameEngine.startRoom(ioInstance, newRoomId, player1, player2);
       }
+      return false;
     }
   });
 

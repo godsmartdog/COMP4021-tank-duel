@@ -189,11 +189,26 @@ const GameOverUI = (function () {
 
         socket.on("rematchStatus", (info) => {
             byId("go-rematch-msg").textContent = info.message || "";
-            if (info.status === "unavailable") byId("go-restart-btn").disabled = true;
+            const btn = byId("go-restart-btn");
+            if (!btn) return;
+            if (info.status === "unavailable") {
+                btn.disabled = true;
+                btn.textContent = "▶ PLAY AGAIN";
+            } else if (info.status === "error") {
+                // startRoom failed: let the player retry instead of hanging.
+                btn.disabled = false;
+                btn.textContent = "▶ PLAY AGAIN";
+            }
         });
 
         socket.on("rematchStart", (matchData) => {
             currentRoomId = matchData.roomId;
+            const btn = byId("go-restart-btn");
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = "▶ PLAY AGAIN";
+            }
+            byId("go-rematch-msg").textContent = "";
             if (window.GameAudio) window.GameAudio.startBGM();
             switchView("game-view");
             if (hooks.onRematchStart) hooks.onRematchStart(matchData);

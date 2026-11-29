@@ -1,4 +1,21 @@
 {
+  "1234": {
+    "avatar": "blue",
+    "name": "asd",
+    "password": "$argon2id$v=19$m=65536,t=3,p=4$8zXnDnrK7EkBK4oEC8o2Vw$IXDa5xkw74hmFHCy6QsZ3EO/0RZ6+sNKXCnRhxkii1w",
+    "stats": {
+      "wins": 1,
+      "losses": 0,
+      "draws": 1,
+      "gamesPlayed": 2,
+      "kills": 3,
+      "deaths": 0,
+      "shotsFired": 13,
+      "hits": 4,
+      "ricochetKills": 1,
+      "powerupsCollected": 1
+    }
+  },
   "tony": {
     "avatar": "blue",
     "name": "Tony Lee",
@@ -31,6 +48,40 @@
       "hits": 12,
       "ricochetKills": 3,
       "powerupsCollected": 2
+    }
+  },
+  "abcd": {
+    "avatar": "red",
+    "name": "asd",
+    "password": "$argon2id$v=19$m=65536,t=3,p=4$r3Fnx0C5w46pTQ8e2Nwclg$BgvYZzX4qMPdBUUsrXU8JqLKzhShtptJXK92PP7ajdM",
+    "stats": {
+      "wins": 0,
+      "losses": 0,
+      "draws": 0,
+      "gamesPlayed": 0,
+      "kills": 0,
+      "deaths": 0,
+      "shotsFired": 0,
+      "hits": 0,
+      "ricochetKills": 0,
+      "powerupsCollected": 0
+    }
+  },
+  "asd": {
+    "avatar": "blue",
+    "name": "asd",
+    "password": "$argon2id$v=19$m=65536,t=3,p=4$W8Vr6bSsbR/OzeUBsxxz8g$iJKp8MHjZEQWUomUid8jpGpRjcthSZY2Hx6/ttpyGHY",
+    "stats": {
+      "wins": 0,
+      "losses": 1,
+      "draws": 1,
+      "gamesPlayed": 2,
+      "kills": 0,
+      "deaths": 3,
+      "shotsFired": 4,
+      "hits": 0,
+      "ricochetKills": 0,
+      "powerupsCollected": 3
     }
   }
 }

@@ -68,7 +68,9 @@ async function startPracticeMode(showView) {
         onBackToHome: () => {
             GameClient.stop();
             LocalMatch.stop();
-            showPracticeHome();
+            const homeUrl = new URL(window.location.href);
+            homeUrl.searchParams.delete("practice");
+            window.location.href = homeUrl.toString();
         }
     });
 

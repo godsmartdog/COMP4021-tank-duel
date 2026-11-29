@@ -98,7 +98,9 @@ async function ensureSeedUsers() {
  */
 function getLeaderboardList(limit = 20) {
     const users = readUsers();
-    const list = Object.entries(users).map(([username, data]) => {
+    const list = Object.entries(users)
+        .filter(([username]) => username !== "_comment" && username !== "users")
+        .map(([username, data]) => {
         const s = Object.assign(createDefaultStats(), data.stats || {});
         const accuracy = s.shotsFired > 0 ? Number(((s.hits / s.shotsFired) * 100).toFixed(1)) : 0;
         const winRate = s.gamesPlayed > 0 ? Number(((s.wins / s.gamesPlayed) * 100).toFixed(1)) : 0;

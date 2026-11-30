@@ -39,7 +39,10 @@
                 </div>
                 <div class="hs-controls">
                   <div class="hs-control">
-                    <div class="hs-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+                    <div class="hs-keys">
+                      <div class="hs-key-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+                      <div class="hs-key-row"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div>
+                    </div>
                     <span>Move tank</span>
                   </div>
                   <div class="hs-control">
@@ -268,7 +271,7 @@
           <!-- ==================== ARENA ==================== -->
           <div class="gp-stage" id="gp-stage">
             <canvas id="game-canvas" width="1200" height="800"
-              aria-label="Tank arena. Use WASD to move, the mouse to aim, and Space or click to shoot."></canvas>
+              aria-label="Tank arena. Use WASD or arrow keys to move, the mouse to aim, and Space or click to shoot."></canvas>
 
             <div class="gp-overlay gp-overlay--countdown" id="gp-countdown" hidden>
               <span id="gp-countdown-text">3</span>
@@ -283,7 +286,7 @@
             <div class="gp-toast" id="gp-toast" hidden></div>
 
             <div class="gp-hint" id="gp-hint">
-              <kbd>WASD</kbd> move · <kbd>Mouse</kbd> aim · <kbd>Space</kbd>/<kbd>Click</kbd> shoot · <kbd>C</kbd> cheat
+              <kbd>WASD</kbd>/<kbd>Arrow Keys</kbd> move · <kbd>Mouse</kbd> aim · <kbd>Space</kbd>/<kbd>Click</kbd> shoot · <kbd>C</kbd> cheat
             </div>
 
             <div class="gp-connection" id="gp-connection" hidden>RECONNECTING…</div>
